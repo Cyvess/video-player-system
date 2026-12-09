@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="theme-color" content="#0b1020">
+    <title>Video Player System</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./app.js" type="module"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="shell brand">
+        <span class="brand-icon play-icon" aria-hidden="true"></span>
+        <span>Video Player System</span>
+      </div>
+    </header>
+
+    <main class="shell workspace">
+      <h1>Play a video <span class="headline-accent">from a link.</span></h1>
+      <p class="intro" id="url-help">Choose a source and paste a link.</p>
+
+      <nav class="source-nav glass" aria-label="Video sources">
+        <a href="#all" aria-current="true">All sources</a>
+        <a href="#dailymotion">Dailymotion</a>
+        <a href="#youtube">YouTube</a>
+        <a href="#vimeo">Vimeo</a>
+        <a href="#tinyzone">TinyZone</a>
+        <a href="#direct">Direct video</a>
+      </nav>
+
+      <div class="workspace-grid">
+        <div class="source-panel glass">
+          <form class="source-form" id="source-form" novalidate>
+            <label id="video-url-label" for="video-url">Video URL</label>
+            <input id="video-url" name="url" type="url" placeholder="https://…"
+              required autocomplete="off" autocapitalize="none" spellcheck="false"
+              aria-describedby="url-help url-error">
+            <p class="form-error" id="url-error" role="alert"></p>
+            <a class="source-link" id="rejected-link" target="_blank" rel="noopener noreferrer" hidden>Open pasted link</a>
+            <div class="episode-field" id="episode-field" hidden>
+              <label for="episode-select">Episode</label>
+              <select id="episode-select" name="episode"></select>
+            </div>
+            <button class="primary-button" id="play-button" type="submit">
+              <span class="button-icon play-icon" aria-hidden="true"></span>
+              <span id="play-label">Play video</span>
+            </button>
+            <a class="primary-button" id="season-link" target="_blank" rel="noopener noreferrer" aria-describedby="season-help" hidden>Open season</a>
+            <p class="season-help" id="season-help" hidden>Choose an episode on TinyZone in the new tab.</p>
+          </form>
+
+          <a class="source-link" id="source-link" target="_blank" rel="noopener noreferrer" hidden>Open original</a>
+        </div>
+
+        <section class="player glass" aria-label="Video player">
+          <div class="stage" id="stage">
+            <div class="empty-state">
+              <span class="empty-icon play-icon" aria-hidden="true"></span>
+              <p>Your video will appear here</p>
+            </div>
+          </div>
+          <p class="playback-status" id="playback-status" role="status" aria-atomic="true"></p>
+        </section>
+      </div>
+      <noscript><p>Enable JavaScript to play videos.</p></noscript>
+    </main>
+  </body>
+</html>
