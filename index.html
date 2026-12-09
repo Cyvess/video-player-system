@@ -43,11 +43,18 @@
               <label for="episode-select">Episode</label>
               <select id="episode-select" name="episode"></select>
             </div>
+            <div class="movie-field" id="movie-field" hidden>
+              <label for="movie-id">Movie ID or link</label>
+              <input id="movie-id" name="movie-id" type="text" placeholder="IMDb or TMDb"
+                autocomplete="off" autocapitalize="none" spellcheck="false"
+                aria-describedby="movie-id-error">
+              <p class="form-error" id="movie-id-error" role="alert"></p>
+            </div>
             <button class="primary-button" id="play-button" type="submit">
               <span class="button-icon play-icon" aria-hidden="true"></span>
               <span id="play-label">Play video</span>
             </button>
-            <a class="primary-button" id="season-link" target="_blank" rel="noopener noreferrer" aria-describedby="season-help" hidden>Open season</a>
+            <a class="primary-button" id="tinyzone-link" target="_blank" rel="noopener noreferrer" hidden>Open on TinyZone</a>
             <p class="season-help" id="season-help" hidden>Choose an episode on TinyZone in the new tab.</p>
           </form>
 
