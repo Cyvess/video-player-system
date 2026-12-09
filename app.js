@@ -386,6 +386,10 @@ function loadVideo(source) {
   stage.replaceChildren(player);
   loadedSeason = source.season;
 
+  if (window.matchMedia("(max-width: 50rem)").matches) {
+    stage.scrollIntoView({ block: "nearest" });
+  }
+
   if (previous instanceof HTMLVideoElement) {
     previous.pause();
     previous.removeAttribute("src");

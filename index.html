@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
-    <meta name="theme-color" content="#0b1020">
+    <meta name="theme-color" content="#0c1018">
     <title>Video Player System</title>
-    <link rel="stylesheet" href="./styles.css?v=series-lookup">
-    <script src="./app.js?v=series-lookup" type="module"></script>
+    <link rel="stylesheet" href="./styles.css?v=cinema">
+    <script src="./app.js?v=cinema" type="module"></script>
   </head>
   <body>
     <header class="masthead">
@@ -18,19 +18,22 @@
     </header>
 
     <main class="shell workspace">
-      <h1>Play a video <span class="headline-accent">from a link.</span></h1>
-      <p class="intro" id="url-help">Choose a source and paste a link.</p>
-
-      <nav class="source-nav glass" aria-label="Video sources">
-        <a href="#all" aria-current="true">All sources</a>
-        <a href="#dailymotion">Dailymotion</a>
-        <a href="#youtube">YouTube</a>
-        <a href="#vimeo">Vimeo</a>
-        <a href="#tinyzone">TinyZone</a>
-        <a href="#direct">Direct video</a>
-      </nav>
+      <div class="page-intro">
+        <h1>Watch from <span class="headline-accent">a link.</span></h1>
+        <p class="intro" id="url-help">Choose a source and paste a video link.</p>
+      </div>
 
       <div class="workspace-grid">
+        <nav class="source-nav glass" aria-labelledby="source-heading">
+          <h2 class="source-heading" id="source-heading">Video sources</h2>
+          <a href="#all" aria-current="true">All sources</a>
+          <a href="#dailymotion">Dailymotion</a>
+          <a href="#youtube">YouTube</a>
+          <a href="#vimeo">Vimeo</a>
+          <a href="#tinyzone">TinyZone</a>
+          <a href="#direct">Direct video</a>
+        </nav>
+
         <div class="source-panel glass">
           <form class="source-form" id="source-form" novalidate>
             <label id="video-url-label" for="video-url">Video URL</label>
@@ -39,6 +42,7 @@
               aria-describedby="url-help url-error">
             <p class="form-error" id="url-error" role="alert"></p>
             <a class="source-link" id="rejected-link" target="_blank" rel="noopener noreferrer" hidden>Open pasted link</a>
+
             <div class="episode-field" id="episode-field" hidden>
               <label for="episode-select">Episode</label>
               <select id="episode-select" name="episode"></select>
@@ -56,15 +60,17 @@
               <a class="source-link" id="catalog-search" target="_blank" rel="noopener noreferrer">Find on IMDb</a>
             </div>
             <p class="series-status" id="series-status" role="status"></p>
-            <a class="source-link" id="series-credit" target="_blank" rel="noopener noreferrer" hidden>Series data from TVmaze</a>
+
             <button class="primary-button" id="play-button" type="submit">
               <span class="button-icon play-icon" aria-hidden="true"></span>
               <span id="play-label">Play video</span>
             </button>
-            <a class="source-link" id="tinyzone-link" target="_blank" rel="noopener noreferrer" hidden>Open on TinyZone</a>
+            <div class="control-links">
+              <a class="source-link" id="tinyzone-link" target="_blank" rel="noopener noreferrer" hidden>Open on TinyZone</a>
+              <a class="source-link" id="source-link" target="_blank" rel="noopener noreferrer" hidden>Open original</a>
+              <a class="source-link credit-link" id="series-credit" target="_blank" rel="noopener noreferrer" hidden>Series data from TVmaze</a>
+            </div>
           </form>
-
-          <a class="source-link" id="source-link" target="_blank" rel="noopener noreferrer" hidden>Open original</a>
         </div>
 
         <section class="player glass" aria-label="Video player">
