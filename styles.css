@@ -221,11 +221,11 @@ h1 {
   border-color: var(--error);
 }
 
-.episode-field, .movie-field {
+.episode-field, .catalog-field, .series-match-field {
   margin-block-start: 0.85rem;
 }
 
-.episode-field select {
+.source-form select {
   appearance: none;
   padding-inline-end: 2.25rem;
   background-image:
@@ -281,11 +281,20 @@ h1 {
   color: var(--error);
 }
 
-.season-help {
-  margin: 0.7rem 0 0;
+.series-status {
+  margin: 0;
   color: var(--muted);
   font-size: 0.9375rem;
   line-height: 1.5;
+}
+
+.series-status:not(:empty) {
+  margin: 0.7rem 0 0;
+}
+
+.primary-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
 }
 
 .source-link:not([hidden]) {
@@ -438,7 +447,7 @@ h1 {
     border-color: Highlight;
   }
 
-  .episode-field select {
+  .source-form select {
     appearance: auto;
     background-image: none;
   }

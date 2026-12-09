@@ -6,8 +6,8 @@
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#0b1020">
     <title>Video Player System</title>
-    <link rel="stylesheet" href="./styles.css">
-    <script src="./app.js" type="module"></script>
+    <link rel="stylesheet" href="./styles.css?v=series-lookup">
+    <script src="./app.js?v=series-lookup" type="module"></script>
   </head>
   <body>
     <header class="masthead">
@@ -43,19 +43,25 @@
               <label for="episode-select">Episode</label>
               <select id="episode-select" name="episode"></select>
             </div>
-            <div class="movie-field" id="movie-field" hidden>
-              <label for="movie-id">Movie ID or link</label>
-              <input id="movie-id" name="movie-id" type="text" placeholder="IMDb or TMDb"
-                autocomplete="off" autocapitalize="none" spellcheck="false"
-                aria-describedby="movie-id-error">
-              <p class="form-error" id="movie-id-error" role="alert"></p>
+            <div class="series-match-field" id="series-match-field" hidden>
+              <label for="series-match">Series match</label>
+              <select id="series-match" name="series-match"></select>
             </div>
+            <div class="catalog-field" id="catalog-field" hidden>
+              <label id="catalog-label" for="catalog-id">Movie ID or link</label>
+              <input id="catalog-id" name="catalog-id" type="text" placeholder="IMDb or TMDb"
+                autocomplete="off" autocapitalize="none" spellcheck="false"
+                aria-describedby="catalog-error">
+              <p class="form-error" id="catalog-error" role="alert"></p>
+              <a class="source-link" id="catalog-search" target="_blank" rel="noopener noreferrer">Find on IMDb</a>
+            </div>
+            <p class="series-status" id="series-status" role="status"></p>
+            <a class="source-link" id="series-credit" target="_blank" rel="noopener noreferrer" hidden>Series data from TVmaze</a>
             <button class="primary-button" id="play-button" type="submit">
               <span class="button-icon play-icon" aria-hidden="true"></span>
               <span id="play-label">Play video</span>
             </button>
-            <a class="primary-button" id="tinyzone-link" target="_blank" rel="noopener noreferrer" hidden>Open on TinyZone</a>
-            <p class="season-help" id="season-help" hidden>Choose an episode on TinyZone in the new tab.</p>
+            <a class="source-link" id="tinyzone-link" target="_blank" rel="noopener noreferrer" hidden>Open on TinyZone</a>
           </form>
 
           <a class="source-link" id="source-link" target="_blank" rel="noopener noreferrer" hidden>Open original</a>

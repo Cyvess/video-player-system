@@ -1,3 +1,5 @@
+import { findSeries, getSeriesSeason } from "./tinyzone-series.js";
+
 const dailymotionPlayerId = "xc394";
 const providerNames = {
   all: "All sources",
@@ -17,7 +19,7 @@ const tinyZoneMovies = new Map([
   ["companion-1630858468", "tt26584495"],
 ]);
 const tinyZoneSeasons = new Map([
-  ["game-of-thrones-season-1-1620", { tmdbId: 1399, seasonNumber: 1, episodeCount: 10 }],
+  ["game-of-thrones-season-1-1620", { catalogId: "1399", seasonNumber: 1, firstEpisode: 1, lastEpisode: 10 }],
 ]);
 
 const navigationLinks = [...document.querySelectorAll(".source-nav a")];
@@ -30,11 +32,16 @@ const playButton = document.querySelector("#play-button");
 const playLabel = document.querySelector("#play-label");
 const episodeField = document.querySelector("#episode-field");
 const episodeSelect = document.querySelector("#episode-select");
-const movieField = document.querySelector("#movie-field");
-const movieIdInput = document.querySelector("#movie-id");
-const movieIdError = document.querySelector("#movie-id-error");
+const catalogField = document.querySelector("#catalog-field");
+const catalogLabel = document.querySelector("#catalog-label");
+const catalogInput = document.querySelector("#catalog-id");
+const catalogError = document.querySelector("#catalog-error");
+const catalogSearch = document.querySelector("#catalog-search");
+const seriesMatchField = document.querySelector("#series-match-field");
+const seriesMatch = document.querySelector("#series-match");
+const seriesStatus = document.querySelector("#series-status");
+const seriesCredit = document.querySelector("#series-credit");
 const tinyZoneLink = document.querySelector("#tinyzone-link");
-const seasonHelp = document.querySelector("#season-help");
 const sourceLink = document.querySelector("#source-link");
 const stage = document.querySelector("#stage");
 const playbackStatus = document.querySelector("#playback-status");
@@ -42,7 +49,8 @@ const playbackStatus = document.querySelector("#playback-status");
 let activeProvider = "all";
 let episodeSeason;
 let loadedSeason;
-let unmatchedMovieSlug;
+let catalogKey;
+let seriesLookup;
 
 function parseVideoUrl(input) {
   if (!input) {
@@ -128,12 +136,22 @@ function parseTinyZoneSource(url) {
 
   const kind = match[1].toLowerCase();
   const slug = match[2].toLowerCase();
-  const link = { provider: "tinyzone", source: url.href, kind };
-  if (kind === "movie") return { ...link, slug, movieId: tinyZoneMovies.get(slug) };
-  return { ...link, season: tinyZoneSeasons.get(slug) };
+  const seasonMatch = kind === "season" ? slug.match(/^(.+?)-season-([0-9]+)(?:-[0-9]+)?$/) : null;
+  const titleSlug = seasonMatch?.[1] ?? slug.replace(/-[0-9]+$/, "");
+  let title = titleSlug.replaceAll("-", " ");
+  try {
+    title = decodeURIComponent(title).replaceAll("-", " ");
+  } catch {
+    // Some pasted URLs contain incomplete percent-encoded characters.
+  }
+
+  const link = { provider: "tinyzone", source: url.href, kind, slug, title };
+  if (kind === "movie") return { ...link, movieId: tinyZoneMovies.get(slug) };
+  const requestedSeason = seasonMatch ? Number(seasonMatch[2]) : null;
+  return { ...link, requestedSeason, season: tinyZoneSeasons.get(slug) };
 }
 
-function parseMovieId(input) {
+function parseCatalogId(input, kind) {
   if (/^(tt[0-9]{7,}|[1-9][0-9]*)$/i.test(input)) return input.toLowerCase();
 
   let url;
@@ -148,7 +166,10 @@ function parseMovieId(input) {
   }
 
   if (url.hostname === "themoviedb.org" || url.hostname === "www.themoviedb.org") {
-    return url.pathname.match(/^\/movie\/([1-9][0-9]*)(?:-[^/]+)?\/?$/i)?.[1];
+    const catalogPath = kind === "movie"
+      ? /^\/movie\/([1-9][0-9]*)(?:-[^/]+)?\/?$/i
+      : /^\/tv\/([1-9][0-9]*)(?:-[^/]+)?(?:\/season\/[0-9]+)?\/?$/i;
+    return url.pathname.match(catalogPath)?.[1];
   }
 
   return null;
@@ -178,8 +199,8 @@ function parseSource(url, tryDirect) {
 function clearFormFeedback() {
   urlError.textContent = "";
   urlInput.removeAttribute("aria-invalid");
-  movieIdError.textContent = "";
-  movieIdInput.removeAttribute("aria-invalid");
+  catalogError.textContent = "";
+  catalogInput.removeAttribute("aria-invalid");
   rejectedLink.hidden = true;
   rejectedLink.removeAttribute("href");
 }
@@ -189,41 +210,59 @@ function updateTinyZoneAction(url) {
   const acceptsTinyZone = activeProvider === "all" || isTinyZoneTab;
   const tinyZoneSource = url && acceptsTinyZone ? parseTinyZoneSource(url) : null;
   const isMovie = tinyZoneSource?.kind === "movie";
-  const season = tinyZoneSource?.season;
+  const lookupSlug = tinyZoneSource?.kind === "season" && !tinyZoneSource.season ? tinyZoneSource.slug : undefined;
+  if (seriesLookup?.slug !== lookupSlug) {
+    seriesLookup?.controller?.abort();
+    seriesLookup = lookupSlug ? { slug: lookupSlug } : undefined;
+    seriesMatch.replaceChildren();
+  }
+
+  const season = tinyZoneSource?.season ?? seriesLookup?.season;
   const hasEpisodePicker = Boolean(season);
-  const externalOnly = tinyZoneSource?.kind === "season" && !hasEpisodePicker;
   const defaultPlayLabel = isTinyZoneTab ? "Open on TinyZone" : "Play video";
   const sourceName = activeProvider === "all" ? "Video" : providerNames[activeProvider];
   const urlType = isTinyZoneTab && tinyZoneSource ? `${tinyZoneSource.kind} URL` : "URL";
 
   urlLabel.textContent = `${sourceName} ${urlType}`;
-  playButton.hidden = externalOnly;
+  playButton.disabled = Boolean(seriesLookup?.controller);
   if (isMovie) playLabel.textContent = "Play movie";
-  else playLabel.textContent = hasEpisodePicker ? "Play episode" : defaultPlayLabel;
-  playButton.toggleAttribute("data-open-only", isTinyZoneTab && !isMovie && !hasEpisodePicker);
+  else if (hasEpisodePicker) playLabel.textContent = "Play episode";
+  else playLabel.textContent = seriesLookup ? "Load episodes" : defaultPlayLabel;
+  playButton.toggleAttribute("data-open-only", (isTinyZoneTab || Boolean(seriesLookup)) && !isMovie && !hasEpisodePicker);
 
   episodeField.hidden = !hasEpisodePicker;
   if (episodeSeason !== season) {
     episodeSeason = season;
-    const options = Array.from({ length: season?.episodeCount ?? 0 }, (_, index) => {
-      const number = index + 1;
+    const episodeCount = season ? season.lastEpisode - season.firstEpisode + 1 : 0;
+    const options = Array.from({ length: episodeCount }, (_, index) => {
+      const number = season.firstEpisode + index;
       return new Option(`Episode ${number}`, String(number));
     });
     episodeSelect.replaceChildren(...options);
   }
 
-  const movieToMatch = isMovie && !tinyZoneSource.movieId ? tinyZoneSource.slug : undefined;
-  movieField.hidden = !movieToMatch;
-  if (unmatchedMovieSlug !== movieToMatch) {
-    unmatchedMovieSlug = movieToMatch;
-    movieIdInput.value = "";
+  const showCatalog = (isMovie && !tinyZoneSource.movieId) || (Boolean(seriesLookup) && !hasEpisodePicker);
+  const nextCatalogKey = showCatalog ? `${tinyZoneSource.kind}/${tinyZoneSource.slug}` : undefined;
+  if (catalogKey !== nextCatalogKey) {
+    catalogKey = nextCatalogKey;
+    catalogInput.value = "";
   }
+  catalogField.hidden = !showCatalog;
+  catalogInput.disabled = playButton.disabled;
+  catalogLabel.textContent = isMovie ? "Movie ID or link" : "Series ID or link (optional)";
+  if (showCatalog) {
+    catalogSearch.href = `https://www.imdb.com/find/?s=tt&q=${encodeURIComponent(tinyZoneSource.title)}`;
+  }
+
+  seriesMatchField.hidden = hasEpisodePicker || !(seriesLookup?.matches?.length > 1);
+  seriesMatch.disabled = playButton.disabled;
+  seriesStatus.textContent = seriesLookup?.message ?? "";
+  seriesCredit.hidden = !seriesLookup?.credit;
+  if (seriesLookup?.credit) seriesCredit.href = seriesLookup.credit;
+  else seriesCredit.removeAttribute("href");
 
   tinyZoneLink.hidden = !tinyZoneSource;
   tinyZoneLink.textContent = isMovie ? "Open movie" : "Open season";
-  tinyZoneLink.classList.toggle("primary-button", externalOnly);
-  tinyZoneLink.classList.toggle("source-link", !externalOnly);
-  seasonHelp.hidden = !externalOnly;
   if (tinyZoneSource) tinyZoneLink.href = tinyZoneSource.source;
   else tinyZoneLink.removeAttribute("href");
 }
@@ -252,6 +291,68 @@ function updateNavigation() {
 function setPlaybackStatus(message, isError = false) {
   playbackStatus.toggleAttribute("data-error", isError);
   playbackStatus.textContent = message;
+}
+
+function showCatalogError(message) {
+  catalogError.textContent = message;
+  catalogInput.setAttribute("aria-invalid", "true");
+  catalogInput.focus();
+}
+
+async function loadEpisodes(source) {
+  const lookup = seriesLookup;
+  if (lookup.controller) return;
+
+  const entered = catalogInput.value.trim();
+  let id = entered ? parseCatalogId(entered, "season") : seriesMatch.value;
+  if (entered && !id) {
+    showCatalogError("Enter the series’ IMDb or TMDb link or ID.");
+    return;
+  }
+  if (!id && lookup.matches?.length > 1) {
+    lookup.message = "Choose a series match or enter its IMDb or TMDb link or ID.";
+    refreshForm();
+    seriesMatch.focus();
+    return;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  lookup.controller = controller;
+  lookup.message = "Loading episodes…";
+  refreshForm();
+
+  try {
+    if (!id) {
+      const matches = await findSeries(source.title, controller.signal);
+      if (seriesLookup !== lookup) return;
+      lookup.matches = matches;
+      if (matches.length) lookup.credit = "https://www.tvmaze.com/api";
+      if (matches.length > 1) {
+        seriesMatch.replaceChildren(new Option("Choose a series", ""), ...matches.map((match) => new Option(match.label, match.id)));
+        lookup.message = "Choose the matching series to load its episodes.";
+        return;
+      }
+      if (!matches.length) {
+        lookup.message = "Enter the series’ IMDb or TMDb link or ID to load its episodes.";
+        return;
+      }
+      id = matches[0].id;
+    }
+
+    const season = await getSeriesSeason(id, source.requestedSeason, controller.signal);
+    if (seriesLookup !== lookup) return;
+    lookup.season = season;
+    lookup.message = season.title ? `${season.title} · Season ${season.seasonNumber}` : "";
+  } catch (error) {
+    lookup.message = error.name === "AbortError" || error instanceof TypeError
+      ? "The episode lookup didn’t finish. Try again or enter the series’ IMDb or TMDb link or ID."
+      : error.message;
+  } finally {
+    clearTimeout(timeout);
+    lookup.controller = undefined;
+    if (seriesLookup === lookup) refreshForm();
+  }
 }
 
 function loadVideo(source) {
@@ -332,28 +433,29 @@ form.addEventListener("submit", (event) => {
   if (source.provider === "tinyzone") {
     updateTinyZoneAction(url);
     if (source.kind === "movie") {
-      const movieId = source.movieId || parseMovieId(movieIdInput.value.trim());
+      const movieId = source.movieId || parseCatalogId(catalogInput.value.trim(), "movie");
       if (!movieId) {
-        movieIdError.textContent = "Enter the movie’s IMDb or TMDb link or ID.";
-        movieIdInput.setAttribute("aria-invalid", "true");
-        movieIdInput.focus();
+        showCatalogError("Enter the movie’s IMDb or TMDb link or ID.");
         return;
       }
       source.playback = `https://vidsrc.sh/embed/movie/${movieId}?autoplay=1`;
-    } else if (source.season) {
-      const { tmdbId, seasonNumber } = source.season;
-      const episode = episodeSelect.value;
-      source.playback = `https://vidsrc.sh/embed/tv/${tmdbId}/${seasonNumber}/${episode}?autoplay=1`;
     } else {
-      tinyZoneLink.click();
-      return;
+      source.season = source.season ?? seriesLookup?.season;
+      if (!source.season) {
+        void loadEpisodes(source);
+        return;
+      }
+
+      const { catalogId, seasonNumber } = source.season;
+      const episode = episodeSelect.value;
+      source.playback = `https://vidsrc.sh/embed/tv/${catalogId}/${seasonNumber}/${episode}?autoplay=1`;
     }
   }
   loadVideo(source);
 });
 
 urlInput.addEventListener("input", refreshForm);
-movieIdInput.addEventListener("input", clearFormFeedback);
+catalogInput.addEventListener("input", clearFormFeedback);
 episodeSelect.addEventListener("change", () => {
   if (episodeSeason && loadedSeason === episodeSeason) form.requestSubmit();
 });
